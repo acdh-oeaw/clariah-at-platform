@@ -44,7 +44,6 @@ jobs:
       - name: Install pnpm and Node.js
         uses: pnpm/setup@v3
         with:
-          runtime: node@26.x
           cache: true
           install: false
 
