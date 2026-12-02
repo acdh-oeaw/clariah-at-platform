@@ -94,6 +94,7 @@ msgid "Hauptinhalt"
 msgstr "Main content"
 
 #: app/(app)/[locale]/_components/header.tsx
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
 msgctxt "dhPnn6"
 msgid "Startseite"
 msgstr "Homepage"
@@ -172,6 +173,7 @@ msgstr "View all articles"
 
 #: app/(app)/[locale]/(default)/(index)/page.tsx
 #: app/(app)/[locale]/(default)/analytics/_components/search-analytics.tsx
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
 #: app/(app)/[locale]/(default)/news/[slug]/page.tsx
 #: app/(app)/[locale]/(default)/news/page.tsx
 #: app/(app)/[locale]/(default)/search/_components/facet-labels.ts
@@ -181,6 +183,7 @@ msgstr "News"
 
 #: app/(app)/[locale]/(default)/(index)/page.tsx
 #: app/(app)/[locale]/(default)/analytics/_components/search-analytics.tsx
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
 #: app/(app)/[locale]/(default)/events/[slug]/page.tsx
 #: app/(app)/[locale]/(default)/events/page.tsx
 msgctxt "ZvKSfJ"
@@ -297,6 +300,44 @@ msgctxt "OkZlJ4"
 msgid "Suchstatistik wird geladen …"
 msgstr "Loading search analytics…"
 
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
+#: app/(app)/[locale]/(default)/imprint/page.tsx
+msgctxt "cBXYMi"
+msgid "Impressum"
+msgstr "Imprint"
+
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
+msgctxt "tLVSG8"
+msgid "Meistbesuchte Seiten"
+msgstr "Most viewed pages"
+
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
+msgctxt "o-2_dW"
+msgid "Die Seiten mit den meisten Aufrufen in den vergangenen {days} Tagen, über alle Sprachen hinweg und pro Sprache. Seiten, die es in einer Sprache nicht gibt, sind mit einem Strich markiert."
+msgstr "The pages viewed most in the past {days} days, across all languages and per language. Pages which do not exist in a language are marked with a dash."
+
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
+#: app/(app)/[locale]/(default)/search/_components/facet-labels.ts
+msgctxt "0sDAwe"
+msgid "Seite"
+msgstr "Page"
+
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
+#: app/(app)/[locale]/(default)/analytics/page.tsx
+msgctxt "nKElh6"
+msgid "Seitenaufrufe"
+msgstr "Page views"
+
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
+msgctxt "kU6FeZ"
+msgid "Bisher wurden keine Seitenaufrufe erfasst."
+msgstr "No page views have been recorded yet."
+
+#: app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx
+msgctxt "olT1xm"
+msgid "Seitenstatistik wird geladen …"
+msgstr "Loading page statistics …"
+
 #: app/(app)/[locale]/(default)/analytics/_components/visits-chart.tsx
 #: app/(app)/[locale]/(default)/analytics/page.tsx
 msgctxt "G-TqHS"
@@ -331,9 +372,9 @@ msgid "Statistik"
 msgstr "Analytics"
 
 #: app/(app)/[locale]/(default)/analytics/page.tsx
-msgctxt "SaGCYV"
-msgid "Besuche der CLARIAH-AT-Website pro Monat."
-msgstr "Visits to the CLARIAH-AT website per month."
+msgctxt "ZliMxP"
+msgid "Besuche und Seitenaufrufe der CLARIAH-AT-Website pro Monat, und die meistbesuchten Seiten."
+msgstr "Visits to and page views of the CLARIAH-AT website per month, and the most viewed pages."
 
 #: app/(app)/[locale]/(default)/analytics/page.tsx
 msgctxt "TZjtFb"
@@ -359,6 +400,11 @@ msgstr "Visits in {month}"
 msgctxt "74EAfo"
 msgid "Eindeutige Besucher:innen im {month}"
 msgstr "Unique visitors in {month}"
+
+#: app/(app)/[locale]/(default)/analytics/page.tsx
+msgctxt "ztpJ_f"
+msgid "Seitenaufrufe im {month}"
+msgstr "Page views in {month}"
 
 #: app/(app)/[locale]/(default)/analytics/page.tsx
 msgctxt "4nrz6Z"
@@ -394,6 +440,11 @@ msgstr "A visit is a series of page views without a break of more than 30 minute
 msgctxt "NL5kOz"
 msgid "Suchen sind jene in der Website-Suche und auf den Listenseiten. Sie werden gezählt, sobald nicht mehr getippt wird, und erst ab dem Monat, in dem sie zum ersten Mal erfasst wurden: Frühere Monate zeigen k. A."
 msgstr "Searches are those in the website search and on the list pages. They are counted once the user stops typing, and only from the month they were first tracked: earlier months show n/a."
+
+#: app/(app)/[locale]/(default)/analytics/page.tsx
+msgctxt "Owx2GL"
+msgid "Ein Seitenaufruf ist jedes Aufrufen einer Seite, auch wiederholt im selben Besuch. Seiten werden ohne Suchparameter erfasst: Eine Listenseite zählt als eine Seite, unabhängig von Suche, Filtern und Seitenzahl."
+msgstr "A page view is every time a page is opened, including repeatedly in the same visit. Pages are recorded without search parameters: a list page counts as one page, whatever the search, filters and page number."
 
 #: app/(app)/[locale]/(default)/analytics/page.tsx
 msgctxt "Evd9T2"
@@ -452,11 +503,6 @@ msgstr "More results could not be loaded."
 msgctxt "Tyzzqd"
 msgid "Mehr laden"
 msgstr "Load more"
-
-#: app/(app)/[locale]/(default)/imprint/page.tsx
-msgctxt "cBXYMi"
-msgid "Impressum"
-msgstr "Imprint"
 
 #: app/(app)/[locale]/(default)/imprint/page.tsx
 #: app/(app)/[locale]/(default)/pages/[slug]/page.tsx
@@ -586,11 +632,6 @@ msgstr "Project"
 msgctxt "m1czzY"
 msgid "Event"
 msgstr "Event"
-
-#: app/(app)/[locale]/(default)/search/_components/facet-labels.ts
-msgctxt "0sDAwe"
-msgid "Seite"
-msgstr "Page"
 
 #: app/(app)/[locale]/(default)/search/_components/facet-labels.ts
 msgctxt "r3c0KI"
