@@ -41,7 +41,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install pnpm and Node.js
+      - name: Set up pnpm, Node.js, and Bun
         uses: pnpm/setup@v3
         with:
           cache: true
@@ -49,9 +49,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
 
       - name: Generate route and OpenAPI types
         run: |
