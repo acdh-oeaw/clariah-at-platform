@@ -5,6 +5,10 @@ import * as v from "valibot";
 
 import { env } from "#/configs/env.config.ts";
 import { type SearchPage, getSearchEventAction, searchEventSubjects, searchPages } from "#/lib/analytics/search.ts";
+import { cachedSitemap } from "#/lib/data/api-cache.ts";
+import { type StaticPathname, staticPathnames, toPublicPathname } from "#/lib/data/sitemap.ts";
+import { type IntlLocale, locales } from "#/lib/i18n/locales.ts";
+import { localizeHref } from "#/lib/navigation/convert.ts";
 
 /** How many months the analytics page shows, up to and including the current one. */
 export const analyticsMonths = 12;
@@ -18,7 +22,7 @@ export const searchAnalyticsDays = 90;
  */
 export const minKeywordVisits = 3;
 
-/** How many keywords, and filter values, the analytics page lists per page at most. */
+/** How many pages, and keywords and filter values per list page, the analytics page lists at most. */
 const maxRows = 15;
 
 export interface MonthlyVisits {
@@ -30,6 +34,7 @@ export interface MonthlyVisits {
 	 * its `config.ini.php`.
 	 */
 	uniqueVisitors: number | null;
+	pageViews: number;
 	/** Searches on the list pages. `null` for months before the first with any, taken to be before they were tracked. */
 	searches: number | null;
 }
@@ -54,12 +59,12 @@ const MonthKeySchema = v.pipe(v.string(), v.regex(/^\d{4}-\d{2}$/));
 const MonthsResponseSchema = v.record(MonthKeySchema, MonthSchema);
 
 const ActionsMonthSchema = v.union([
-	v.object({ nb_searches: v.optional(v.number(), 0) }),
+	v.object({ nb_pageviews: v.optional(v.number(), 0), nb_searches: v.optional(v.number(), 0) }),
 	/** A month without actions. */
 	v.pipe(
 		v.tuple([]),
 		v.transform(() => {
-			return { nb_searches: 0 };
+			return { nb_pageviews: 0, nb_searches: 0 };
 		}),
 	),
 ]);
@@ -79,6 +84,14 @@ const EventRowSchema = v.object({
 const EventsResponseSchema = v.array(
 	v.object({ ...EventRowSchema.entries, subtable: v.optional(v.array(EventRowSchema), []) }),
 );
+
+const PageUrlRowSchema = v.object({
+	nb_hits: v.number(),
+	/** Absent on rows which are not a page, e.g. the one summing up those beyond matomo's row limit. */
+	url: v.optional(v.string()),
+});
+
+const PageUrlsResponseSchema = v.array(PageUrlRowSchema);
 
 /**
  * Calls a method of Matomo's reporting api for the site. `null` when no matomo token, base url or site id is
@@ -125,8 +138,8 @@ async function callMatomo(method: string, params: Record<string, string>): Promi
 }
 
 /**
- * Visits, unique visitors and searches per month, oldest first, ending with the current month, which is still in
- * progress. `null` when analytics are not configured.
+ * Visits, unique visitors, page views and searches per month, oldest first, ending with the current month, which is
+ * still in progress. `null` when analytics are not configured.
  *
  * Matomo archives the current month's reports periodically - by default at most every 15 minutes, or on its cron job's
  * schedule - so an hour's cache leaves the numbers about an hour behind at most.
@@ -146,22 +159,169 @@ export async function getMonthlyVisits(): Promise<Array<MonthlyVisits> | null> {
 		return null;
 	}
 
-	const searches = v.parse(ActionsMonthsResponseSchema, actions);
+	const actionsByMonth = v.parse(ActionsMonthsResponseSchema, actions);
 	let isSearchTracked = false;
 
 	return Object.entries(v.parse(MonthsResponseSchema, visits))
 		.toSorted(([a], [b]) => a.localeCompare(b))
 		.map(([month, value]) => {
-			const monthSearches = searches[month]?.nb_searches ?? 0;
+			const monthActions = actionsByMonth[month];
+			const monthSearches = monthActions?.nb_searches ?? 0;
 			isSearchTracked ||= monthSearches > 0;
 
 			return {
 				month,
 				visits: value.nb_visits,
 				uniqueVisitors: value.nb_uniq_visitors ?? null,
+				pageViews: monthActions?.nb_pageviews ?? 0,
 				searches: isSearchTracked ? monthSearches : null,
 			};
 		});
+}
+
+/** A path as matomo and the sitemap may both spell it: percent-encoded, without a trailing slash. */
+function normalizePathname(pathname: string): string {
+	const normalized = new URL(pathname, "http://localhost").pathname;
+
+	return normalized.length > 1 ? normalized.replace(/\/+$/, "") : normalized;
+}
+
+/**
+ * Page views per path over the last `searchAnalyticsDays` days, keyed by normalized path. Page views are tracked
+ * without search params, see `getPageViewUrl`, so each page has one row. `null` when analytics are not configured.
+ */
+async function getPageViewsByPathname(): Promise<Record<string, number> | null> {
+	"use cache";
+	cacheLife("hours");
+
+	const data = await callMatomo("Actions.getPageUrls", {
+		period: "range",
+		date: `last${String(searchAnalyticsDays)}`,
+		flat: "1",
+		filter_limit: "-1",
+	});
+
+	if (data == null) {
+		return null;
+	}
+
+	const pageViews: Record<string, number> = {};
+
+	for (const row of v.parse(PageUrlsResponseSchema, data)) {
+		if (row.url == null) {
+			continue;
+		}
+
+		const pathname = normalizePathname(new URL(row.url).pathname);
+		pageViews[pathname] = (pageViews[pathname] ?? 0) + row.nb_hits;
+	}
+
+	return pageViews;
+}
+
+export interface PageTranslationViews {
+	locale: IntlLocale;
+	/** The page's path in this locale, with its locale prefix. */
+	href: string;
+	/** `null` for a listing page which no content backs, see `listing`. */
+	title: string | null;
+	pageViews: number;
+}
+
+export interface PageViews {
+	/** The page's paths in all its locales. */
+	key: string;
+	/** For a listing page which no content backs, and which therefore has no title from the api, its locale-less path. */
+	listing: StaticPathname | null;
+	/** The page in each locale it exists in, in the order of `locales`. */
+	translations: Array<PageTranslationViews>;
+	/** Page views of all its translations. */
+	pageViews: number;
+}
+
+/**
+ * The most viewed pages over the last `searchAnalyticsDays` days, with each page's translations counted together, and
+ * listed separately as well. Only pages in the sitemap are listed, along with the listing pages which no content backs:
+ * the urls matomo counts include those not found, and search params, see `getPageViewUrl`. `null` when analytics are
+ * not configured.
+ *
+ * Not cached itself: matomo's numbers and the sitemap are cached each on their own, for as long as each stays current.
+ */
+export async function getTopPages(): Promise<Array<PageViews> | null> {
+	const [pageViews, sitemap] = await Promise.all([getPageViewsByPathname(), cachedSitemap()]);
+
+	if (pageViews == null) {
+		return null;
+	}
+
+	function getPageViews(href: string): number {
+		return pageViews?.[href] ?? 0;
+	}
+
+	const titles = new Map(
+		sitemap.data.map((entry) => [normalizePathname(toPublicPathname(entry)), entry.title] as const),
+	);
+
+	/** Keyed by `PageViews.key`: every translation of a page lists the same alternates. */
+	const pages = new Map<string, PageViews>();
+
+	for (const entry of sitemap.data) {
+		const translations = locales.flatMap((locale) => {
+			const alternate = entry.alternates.find((alternate) => alternate.locale === locale);
+
+			if (alternate == null) {
+				return [];
+			}
+
+			const href = normalizePathname(toPublicPathname(alternate));
+
+			return [{ locale, href, title: titles.get(href) ?? null, pageViews: getPageViews(href) }];
+		});
+
+		const key = translations.map((translation) => translation.href).join(" ");
+
+		if (translations.length > 0 && !pages.has(key)) {
+			pages.set(key, createPageViews(key, null, translations));
+		}
+	}
+
+	const hrefs = new Set(
+		[...pages.values()].flatMap((page) => page.translations.map((translation) => translation.href)),
+	);
+
+	for (const pathname of staticPathnames) {
+		const translations = locales.map((locale) => {
+			const href = normalizePathname(localizeHref(pathname, locale));
+
+			return { locale, href, title: null, pageViews: getPageViews(href) };
+		});
+
+		/** Content backing a listing page gives it its title, see `listingHrefByPageSlug` in the api. */
+		if (translations.some((translation) => hrefs.has(translation.href))) {
+			continue;
+		}
+
+		const key = translations.map((translation) => translation.href).join(" ");
+		pages.set(key, createPageViews(key, pathname, translations));
+	}
+
+	return [...pages.values()]
+		.filter((page) => page.pageViews > 0)
+		.toSorted((a, b) => b.pageViews - a.pageViews)
+		.slice(0, maxRows);
+}
+
+function createPageViews(
+	key: string,
+	listing: StaticPathname | null,
+	translations: Array<PageTranslationViews>,
+): PageViews {
+	return {
+		key,
+		listing,
+		translations,
+		pageViews: translations.reduce((sum, translation) => sum + translation.pageViews, 0),
+	};
 }
 
 export interface KeywordUsage {
