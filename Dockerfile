@@ -1,12 +1,17 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26-alpine AS deps
+# Exact versions resolved from the `devEngines` ranges in package.json.
+ARG NODE_VERSION
+ARG PNPM_VERSION
+
+FROM node:${NODE_VERSION:?required}-alpine AS deps
+ARG PNPM_VERSION
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches ./patches
 # pnpm also installs the bun runtime pinned in `pnpm-lock.yaml` (`engines.runtime`).
 # --ignore-scripts skips the root "prepare" script, which needs files not copied in yet.
-RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '')")" \
+RUN npm install -g "pnpm@${PNPM_VERSION:?required}" \
 	&& pnpm install --frozen-lockfile --ignore-scripts
 
 FROM deps AS builder
