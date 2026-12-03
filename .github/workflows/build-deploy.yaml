@@ -71,11 +71,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # Resolves the version ranges in `devEngines` to exact versions, the same way as the validate workflow.
-      - name: Set up pnpm and Node.js
+      # Set up pnpm and Node.js the same way as the validate workflow, so the image uses the same versions.
+      - name: Set up pnpm
         uses: pnpm/setup@v3
         with:
           install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
 
       - name: Get pnpm and Node.js versions
         id: versions

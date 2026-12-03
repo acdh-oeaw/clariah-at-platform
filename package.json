@@ -99,18 +99,11 @@
 			"version": "^12.18.0",
 			"onFail": "download"
 		},
-		"runtime": [
-			{
-				"name": "bun",
-				"version": "^1.4.4",
-				"onFail": "download"
-			},
-			{
-				"name": "node",
-				"version": "26.x",
-				"onFail": "download"
-			}
-		]
+		"runtime": {
+			"name": "bun",
+			"version": "^1.4.4",
+			"onFail": "download"
+		}
 	},
 	"engines": {
 		"runtime": {
