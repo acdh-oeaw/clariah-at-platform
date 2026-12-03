@@ -71,6 +71,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # Resolves the version ranges in `devEngines` to exact versions, the same way as the validate workflow.
+      - name: Set up pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          install: false
+
+      - name: Get pnpm and Node.js versions
+        id: versions
+        run: |
+          NODE_VERSION="$(node --version)"
+          echo "node=${NODE_VERSION#v}" >> "$GITHUB_OUTPUT"
+          echo "pnpm=$(pnpm --version)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -100,6 +113,8 @@ jobs:
           secrets: |
             API_ACCESS_TOKEN=${{ secrets.K8S_SECRET_API_ACCESS_TOKEN }}
           build-args: |
+            "NODE_VERSION=${{ steps.versions.outputs.node }}"
+            "PNPM_VERSION=${{ steps.versions.outputs.pnpm }}"
             "NEXT_DEPLOYMENT_ID=${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}"
             "NEXT_PUBLIC_API_BASE_URL=${{ vars.NEXT_PUBLIC_API_BASE_URL }}"
             "NEXT_PUBLIC_APP_BASE_URL=${{ needs.vars.outputs.public_url }}"
