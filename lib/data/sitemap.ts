@@ -11,7 +11,9 @@ import { localizeHref } from "#/lib/navigation/convert.ts";
  * Listing pages which no content document backs, so the api's sitemap leaves them out (see `getSitemap` in
  * `lib/openapi/types.ts`). `/search` is left out on purpose: result pages are not worth indexing.
  */
-const staticPathnames = ["/", "/events", "/imprint", "/news"] as const;
+export const staticPathnames = ["/", "/events", "/imprint", "/news"] as const;
+
+export type StaticPathname = (typeof staticPathnames)[number];
 
 function toAbsoluteUrl(pathname: string): string {
 	return String(createUrl({ baseUrl: env.NEXT_PUBLIC_APP_BASE_URL, pathname }));
@@ -21,7 +23,7 @@ function toAbsoluteUrl(pathname: string): string {
  * The api prepends the full locale code (`/en-GB/…`), while this website's public urls use the short prefixes from
  * `lib/i18n/routing.ts` (`/en/…`), so the locale segment is swapped for the configured prefix.
  */
-function toPublicPathname(link: Pick<SitemapEntry, "href" | "locale">): string {
+export function toPublicPathname(link: Pick<SitemapEntry, "href" | "locale">): string {
 	if (!isValidLocale(link.locale)) {
 		return link.href;
 	}

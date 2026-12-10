@@ -8,6 +8,7 @@ import {
 	SearchAnalytics,
 	SearchAnalyticsSkeleton,
 } from "#/app/(app)/[locale]/(default)/analytics/_components/search-analytics.tsx";
+import { TopPages, TopPagesSkeleton } from "#/app/(app)/[locale]/(default)/analytics/_components/top-pages.tsx";
 import {
 	VisitsChart,
 	VisitsChartSkeleton,
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 	return createMetadata({
 		pathname: "/analytics",
 		title: t("Statistik"),
-		description: t("Besuche der CLARIAH-AT-Website pro Monat."),
+		description: t("Besuche und Seitenaufrufe der CLARIAH-AT-Website pro Monat, und die meistbesuchten Seiten."),
 		noindex: true,
 	});
 }
@@ -97,7 +98,7 @@ async function Analytics(): Promise<ReactNode> {
 	return (
 		<div className="flex flex-col gap-y-16" data-analytics="">
 			{latest != null ? (
-				<dl className="grid gap-6 sm:grid-cols-2">
+				<dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 					<Figure
 						change={formatChange(latest.visits, previous?.visits)}
 						label={t("Besuche im {month}", { month: formatMonth(latest.month) })}
@@ -110,6 +111,11 @@ async function Analytics(): Promise<ReactNode> {
 							value={format.number(latest.uniqueVisitors)}
 						/>
 					) : null}
+					<Figure
+						change={formatChange(latest.pageViews, previous?.pageViews)}
+						label={t("Seitenaufrufe im {month}", { month: formatMonth(latest.month) })}
+						value={format.number(latest.pageViews)}
+					/>
 				</dl>
 			) : null}
 
@@ -138,6 +144,9 @@ async function Analytics(): Promise<ReactNode> {
 										{t("Eindeutige Besucher:innen")}
 									</th>
 								) : null}
+								<th className="py-3 ps-6 text-end" scope="col">
+									{t("Seitenaufrufe")}
+								</th>
 								{hasSearches ? (
 									<th className="py-3 ps-6 text-end" scope="col">
 										{t("Suchanfragen")}
@@ -159,6 +168,7 @@ async function Analytics(): Promise<ReactNode> {
 											{month.uniqueVisitors != null ? format.number(month.uniqueVisitors) : t("k. A.")}
 										</td>
 									) : null}
+									<td className="py-3 ps-6 text-end tabular-nums">{format.number(month.pageViews)}</td>
 									{hasSearches ? (
 										<td className="py-3 ps-6 text-end tabular-nums">
 											{month.searches != null ? format.number(month.searches) : t("k. A.")}
@@ -171,7 +181,11 @@ async function Analytics(): Promise<ReactNode> {
 				</div>
 			</section>
 
-			{/* Read separately, so the visits do not wait for it. */}
+			{/* Read separately, so the visits do not wait for them. */}
+			<Suspense fallback={<TopPagesSkeleton />}>
+				<TopPages />
+			</Suspense>
+
 			<Suspense fallback={<SearchAnalyticsSkeleton />}>
 				<SearchAnalytics />
 			</Suspense>
@@ -192,6 +206,11 @@ async function Analytics(): Promise<ReactNode> {
 						)}
 					</p>
 				) : null}
+				<p>
+					{t(
+						"Ein Seitenaufruf ist jedes Aufrufen einer Seite, auch wiederholt im selben Besuch. Seiten werden ohne Suchparameter erfasst: Eine Listenseite zählt als eine Seite, unabhängig von Suche, Filtern und Seitenzahl.",
+					)}
+				</p>
 				<p>{t("Die Zahlen werden stündlich aktualisiert.")}</p>
 			</section>
 		</div>
@@ -222,7 +241,8 @@ function AnalyticsSkeleton(): ReactNode {
 
 	return (
 		<div aria-busy={true} aria-label={t("Statistik wird geladen …")} className="flex flex-col gap-y-16" role="status">
-			<div className="grid gap-6 sm:grid-cols-2">
+			<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				<div className="h-36 animate-pulse rounded-md bg-primary-100" />
 				<div className="h-36 animate-pulse rounded-md bg-primary-100" />
 				<div className="h-36 animate-pulse rounded-md bg-primary-100" />
 			</div>
