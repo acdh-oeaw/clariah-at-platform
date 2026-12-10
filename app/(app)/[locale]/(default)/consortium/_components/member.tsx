@@ -1,16 +1,14 @@
 import { useExtracted } from "next-intl";
 import type { ReactNode } from "react";
 
-import { useRoleLabel } from "#/app/(app)/[locale]/(default)/consortium/_components/role-labels";
 import { DetailCard } from "#/app/(app)/[locale]/_components/detail-card.tsx";
 import { ContentBlocks } from "#/components/content-blocks.tsx";
-import { ApiImage } from "#/components/image";
-import { api, type Institution as InstitutionProps } from "#/lib/data/api-client.ts";
+import { ApiImage } from "#/components/image.tsx";
+import type { Institution as InstitutionProps } from "#/lib/data/api-client.ts";
 
 export function Member(props: InstitutionProps): ReactNode {
 	const { description, name, representatives } = props;
 
-	const getRoleLabel = useRoleLabel();
 	const t = useExtracted();
 	const representative = representatives.find((r) => r.role === "institutional_representative");
 	const representative_deputies = representatives.filter((r) => r.role === "institutional_representative_deputy");
