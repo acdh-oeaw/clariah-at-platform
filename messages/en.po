@@ -405,6 +405,27 @@ msgctxt "nRMNaf"
 msgid "Statistik wird geladen …"
 msgstr "Loading analytics…"
 
+#: app/(app)/[locale]/(default)/consortium/_components/member.tsx
+msgctxt "Fj1a6r"
+msgid "Vertreter*innen"
+msgstr ""
+
+#: app/(app)/[locale]/(default)/consortium/_components/member.tsx
+msgctxt "x3cuG_"
+msgid "Vertreter*in"
+msgstr "Representative"
+
+#: app/(app)/[locale]/(default)/consortium/_components/member.tsx
+#: app/(app)/[locale]/(default)/consortium/_components/role-labels.ts
+msgctxt "zQGGLb"
+msgid "Stellvertreter*in"
+msgstr "Representative Deputy"
+
+#: app/(app)/[locale]/(default)/consortium/_components/role-labels.ts
+msgctxt "a6lalX"
+msgid "Vetreter*in"
+msgstr "Representative"
+
 #: app/(app)/[locale]/(default)/consortium/[slug]/page.tsx
 msgctxt "vHX8jY"
 msgid "Konsortium"
