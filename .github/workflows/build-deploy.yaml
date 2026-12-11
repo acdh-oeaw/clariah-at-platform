@@ -69,13 +69,31 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      # Set up pnpm and Node.js the same way as the validate workflow, so the image uses the same versions.
+      - name: Set up pnpm
+        uses: pnpm/setup@v3
+        with:
+          install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Get pnpm and Node.js versions
+        id: versions
+        run: |
+          NODE_VERSION="$(node --version)"
+          echo "node=${NODE_VERSION#v}" >> "$GITHUB_OUTPUT"
+          echo "pnpm=$(pnpm --version)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to the Container registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: "${{ needs.env.outputs.registry }}"
           username: "${{ github.actor }}"
@@ -83,7 +101,7 @@ jobs:
 
       - name: Extract metadata (tags, labels) for Docker
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: "${{ needs.env.outputs.registry }}/${{ needs.env.outputs.image }}"
           tags: |
@@ -91,7 +109,7 @@ jobs:
             type=ref,event=branch
 
       - name: Build and push Docker image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -100,6 +118,8 @@ jobs:
           secrets: |
             API_ACCESS_TOKEN=${{ secrets.K8S_SECRET_API_ACCESS_TOKEN }}
           build-args: |
+            "NODE_VERSION=${{ steps.versions.outputs.node }}"
+            "PNPM_VERSION=${{ steps.versions.outputs.pnpm }}"
             "NEXT_DEPLOYMENT_ID=${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}"
             "NEXT_PUBLIC_API_BASE_URL=${{ vars.NEXT_PUBLIC_API_BASE_URL }}"
             "NEXT_PUBLIC_APP_BASE_URL=${{ needs.vars.outputs.public_url }}"
