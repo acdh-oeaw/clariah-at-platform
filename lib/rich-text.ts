@@ -5,6 +5,69 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object";
 }
 
+/**
+ * What a `diagram` node's drawing shows, as text: the api derives it from the same layout as the drawing
+ * (`readDiagramStructure` in `acdh-oeaw/knowledge-base`'s `packages/diagrams`), every label as drawn.
+ */
+export interface DiagramStructure {
+	/** The graph's own label, if any. */
+	title: string | null;
+	/** Whether connections have a direction. */
+	isDirected: boolean;
+	/** Every node, in source order. */
+	nodes: Array<string>;
+	/** Every connection, in source order, with the text drawn on it, if any. */
+	edges: Array<{ from: string; to: string; label: string | null }>;
+	/** The boxes drawn around nodes, each with the nodes inside it. */
+	groups: Array<{ label: string | null; nodes: Array<string> }>;
+}
+
+function isStringArray(value: unknown): value is Array<string> {
+	return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+function toLabel(value: unknown): string | null {
+	return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+/**
+ * A `diagram` node's `attrs.structure`, or `null` where there is none to show: the source does not draw, the api
+ * predates it, or the drawing has no nodes. Malformed edges and groups are dropped rather than shown half empty.
+ */
+export function parseDiagramStructure(value: unknown): DiagramStructure | null {
+	if (!isRecord(value) || !isStringArray(value.nodes) || value.nodes.length === 0) {
+		return null;
+	}
+
+	const edges = Array.isArray(value.edges)
+		? value.edges.flatMap((edge: unknown) => {
+				if (!isRecord(edge) || typeof edge.from !== "string" || typeof edge.to !== "string") {
+					return [];
+				}
+
+				return [{ from: edge.from, to: edge.to, label: toLabel(edge.label) }];
+			})
+		: [];
+
+	const groups = Array.isArray(value.groups)
+		? value.groups.flatMap((group: unknown) => {
+				if (!isRecord(group) || !isStringArray(group.nodes) || group.nodes.length === 0) {
+					return [];
+				}
+
+				return [{ label: toLabel(group.label), nodes: group.nodes }];
+			})
+		: [];
+
+	return {
+		title: toLabel(value.title),
+		isDirected: value.isDirected !== false,
+		nodes: value.nodes,
+		edges,
+		groups,
+	};
+}
+
 /** An empty editor still produces a `doc` with an empty paragraph. */
 export function isEmptyRichTextDocument(content: JSONContent | null | undefined): boolean {
 	if (content == null) {
@@ -92,7 +155,7 @@ export function numberFootnotes<T>(input: T): T {
 	return visit(input) as T;
 }
 
-/** Block boundaries become single spaces. */
+/** Block boundaries become single spaces. Code blocks are left out. */
 export function toPlainText(input: unknown): string {
 	function visit(node: unknown): string {
 		if (Array.isArray(node)) {
@@ -105,6 +168,11 @@ export function toPlainText(input: unknown): string {
 
 		if (node.type === "text") {
 			return typeof node.text === "string" ? node.text : "";
+		}
+
+		/** Code does not read as prose, and in a page's description would be noise. A diagram carries no text content. */
+		if (node.type === "codeBlock") {
+			return " ";
 		}
 
 		return `${visit(node.content)} `;

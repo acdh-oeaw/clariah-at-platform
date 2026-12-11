@@ -646,6 +646,31 @@ msgid "Footnote {number}"
 msgstr "Footnote {number}"
 
 #: components/rich-text.tsx
+msgctxt "md_W94"
+msgid "Text version of the diagram"
+msgstr ""
+
+#: components/rich-text.tsx
+msgctxt "NLeFGn"
+msgid "to"
+msgstr ""
+
+#: components/rich-text.tsx
+msgctxt "3mvL2Q"
+msgid "and"
+msgstr ""
+
+#: components/rich-text.tsx
+msgctxt "V_tiG8"
+msgid "Not connected: {nodes}"
+msgstr ""
+
+#: components/rich-text.tsx
+msgctxt "HpoDwk"
+msgid "Group"
+msgstr ""
+
+#: components/rich-text.tsx
 msgctxt "t1Ql7Y"
 msgid "Footnotes"
 msgstr "Footnotes"
