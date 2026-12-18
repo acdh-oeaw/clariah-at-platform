@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { type HighlighterCore, type ThemedToken, createHighlighterCoreSync } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import css from "shiki/langs/css.mjs";
@@ -55,9 +56,6 @@ const theme = "github-light";
 let highlighter: HighlighterCore | null = null;
 
 /**
- * Synchronous, with the javascript regex engine and statically imported grammars, so `components/rich-text.tsx` can
- * highlight from the static renderer's synchronous node mappings - and the same code runs in storybook and unit tests.
- *
  * Created on first use, and each grammar loaded the first time a block needs it, not up front: loading a grammar and
  * compiling its patterns on first use costs from a few to over a hundred milliseconds, all fifteen together seconds,
  * and a page usually has code in one language, if any.
@@ -76,8 +74,8 @@ function getHighlighter(language: HighlightedLanguage | null): HighlighterCore {
 	return highlighter;
 }
 
-function isHighlightedLanguage(language: unknown): language is HighlightedLanguage {
-	return typeof language === "string" && Object.hasOwn(grammars, language);
+function isHighlightedLanguage(language: string | null): language is HighlightedLanguage {
+	return language != null && Object.hasOwn(grammars, language);
 }
 
 /** One run of text in a highlighted line, with the style the theme gives it. */
@@ -119,8 +117,15 @@ function toHighlightedToken(token: ThemedToken): HighlightedToken {
  * Highlights the text of a `codeBlock` node. A `null` language, one without a shiki grammar (`xquery`), or one the site
  * does not know - the api's list may grow before the site's does - is highlighted as plain text: the theme's colours,
  * but one token per line.
+ *
+ * Cached, because shiki's tokenizer reads `Date.now()`, which is not allowed while prerendering outside a cache scope.
+ * The result only depends on the arguments, so it can be kept for as long as possible.
  */
-export function highlightCode(code: string, language: unknown): HighlightedCode {
+// oxlint-disable-next-line typescript/require-await -- "use cache" functions must be async.
+export async function highlightCode(code: string, language: string | null): Promise<HighlightedCode> {
+	"use cache";
+	cacheLife("max");
+
 	const highlightedLanguage = isHighlightedLanguage(language) ? language : null;
 
 	const result = getHighlighter(highlightedLanguage).codeToTokens(code, {
