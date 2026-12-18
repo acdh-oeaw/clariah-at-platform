@@ -7,7 +7,7 @@ allowBuilds:
 
 engineStrict: true
 
-minimumReleaseAge: 1440
+minimumReleaseAge: 480
 
 patchedDependencies:
   next: patches/next.patch
