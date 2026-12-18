@@ -10,7 +10,8 @@ import { env } from "#/configs/env.config.ts";
  * TypeScript v7. We therefore run the generator via `pnpx`, in an environment which is pinned to TypeScript v6, and
  * isolated from the TypeScript version used by the app.
  *
- * Once TypeScript v7 ships the factory and printer APIs, we can go back to importing `openapi-typescript` directly.
+ * `openapi-typescript` is no longer actively maintained, so don't expect support for TypeScript v7. It should
+ * eventually be replaced, instead of being added back as a dependency.
  */
 const versions = {
 	"openapi-typescript": "7.13.0",
