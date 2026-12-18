@@ -16,14 +16,9 @@ on:
 jobs:
   validate:
     name: Validate
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
 
-    strategy:
-      fail-fast: true
-      matrix:
-        node-version: [26.x]
-        os: [ubuntu-26.04]
     env:
       NEXT_PUBLIC_API_BASE_URL: "${{ vars.NEXT_PUBLIC_API_BASE_URL }}"
       NEXT_PUBLIC_API_OPENAPI_PATHNAME: "${{ vars.NEXT_PUBLIC_API_OPENAPI_PATHNAME }}"
@@ -44,22 +39,21 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v6
+      - name: Set up pnpm and Bun
+        uses: pnpm/setup@v3
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: "pnpm"
+          cache: true
+          install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
 
       - name: Generate route and OpenAPI types
         run: |
@@ -81,11 +75,11 @@ jobs:
           echo "PLAYWRIGHT_VERSION=$PLAYWRIGHT_VERSION" >> $GITHUB_ENV
 
       - name: Cache playwright browsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         id: cache-playwright-browsers
         with:
           path: "~/.cache/ms-playwright"
-          key: "${{ matrix.os }}-playwright-browsers-${{ env.PLAYWRIGHT_VERSION }}"
+          key: "ubuntu-26.04-playwright-browsers-${{ env.PLAYWRIGHT_VERSION }}"
 
       - name: Install playwright browsers
         if: steps.cache-playwright-browsers.outputs.cache-hit != 'true'
@@ -96,10 +90,10 @@ jobs:
 
       # https://nextjs.org/docs/pages/building-your-application/deploying/ci-build-caching#github-actions
       - name: Cache Next.js build output
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: "${{ github.workspace }}/.next/cache"
-          key: "${{ matrix.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}"
+          key: "ubuntu-26.04-nextjs-${{ hashFiles('pnpm-lock.yaml') }}"
 
       - name: Build app
         run: pnpm run build
@@ -109,7 +103,7 @@ jobs:
       - name: Run e2e tests
         run: pnpm run test:e2e
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
